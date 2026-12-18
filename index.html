@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Música y salud mental · Minería de datos</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+:root{--bg:#F2F5F7;--ink:#17283B;--mut:#5C6B7A;--card:#fff;--line:#D5DDE4;--a:#1F7A8C;--ok:#2A9D8F;--no:#5B7DB1;--bad:#C8553D}
+@media(prefers-color-scheme:dark){:root{--bg:#0F1B28;--ink:#E4ECF2;--mut:#93A4B4;--card:#172636;--line:#2A3D50;--a:#5CC0D3}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex Sans',sans-serif;display:flex}
+nav{position:sticky;top:0;height:100vh;width:210px;padding:28px 20px;border-right:1px solid var(--line);flex:none}
+nav b{font:700 19px 'Bricolage Grotesque';display:block;margin-bottom:22px;line-height:1.2}
+nav a{display:block;padding:7px 0;color:var(--mut);text-decoration:none}nav a:hover,nav a:focus-visible{color:var(--a);outline:none}
+main{flex:1;min-width:0;max-width:1180px;padding:30px 36px 80px}
+h1,h2,h3{font-family:'Bricolage Grotesque';margin:0}h1{font-size:40px;line-height:1.1;max-width:760px}h2{font-size:28px;margin:56px 0 6px}h3{font-size:17px;margin:0 0 8px}
+p.l{color:var(--mut);max-width:70ch;margin:6px 0 18px}
+.g{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+.c{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.pl{display:grid;gap:14px}.two{grid-template-columns:1fr 1fr}
+.chip{display:inline-block;margin:2px;padding:3px 9px;border:1px solid var(--line);border-radius:99px;cursor:pointer;font-size:13px;background:none;color:var(--mut);font-family:inherit}
+.chip[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
+.chip:focus-visible,select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+label{display:block;margin:10px 0 3px;font-weight:500;font-size:13px}select,input[type=number]{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=range]{width:100%}.btn{margin-top:14px;width:100%;padding:10px;border:0;border-radius:6px;background:var(--a);color:#fff;font:500 15px 'IBM Plex Sans';cursor:pointer}
+.note{border-left:3px solid var(--a);padding:2px 12px;color:var(--mut);margin:10px 0;font-size:14px}
+table{border-collapse:collapse;font-size:13px;width:100%}td,th{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+.k{display:flex;gap:12px;flex-wrap:wrap}.k div{flex:1;min-width:110px}.k strong{display:block;font:700 26px 'Bricolage Grotesque'}.k span{color:var(--mut);font-size:12px}
+ul{padding-left:18px;margin:6px 0}li{margin:5px 0}
+@media(max-width:900px){body{display:block}nav{position:static;height:auto;width:auto;display:flex;gap:14px;flex-wrap:wrap;padding:12px 16px}nav b{display:none}main{padding:20px 16px}.g,.two{grid-template-columns:1fr}h1{font-size:30px}}
+</style></head><body>
+<nav><b>Música y salud mental</b><a href="#eda">Resumen del EDA</a><a href="#dim">Reducción de dimensionalidad</a><a href="#clu">Clustering</a><a href="#mod">Modelos</a></nav>
+<main>
+<h1>¿Puede la música predecir si mejora la salud mental?</h1>
+<p class="l">Encuesta de 736 personas sobre hábitos musicales y autopercepción de ansiedad, depresión, insomnio y OCD. Todo lo de abajo se recalcula en tu navegador.</p>
+
+<h2 id="eda">Resumen del EDA</h2>
+<div class="c k" id="kpi"></div>
+<div class="pl two" style="margin-top:14px"><div class="c"><div id="e1" style="height:280px"></div></div><div class="c"><div id="e2" style="height:280px"></div></div><div class="c" style="grid-column:1/-1"><div id="e3" style="height:300px"></div></div></div>
+<div class="c" style="margin-top:14px"><h3>Conclusiones principales</h3><ul>
+<li>La ansiedad y la depresión son las más intensas, sobre todo hasta los 40 años; el ANOVA por edad es significativo en ambas (p = 0,031 y 0,0096) y no en OCD ni insomnio.</li>
+<li>Ansiedad y depresión están relacionadas (r ≈ 0,51); añadir insomnio sube el R² ajustado de la depresión del 25 % al 32 %.</li>
+<li>Rock y pop son los géneros favoritos más habituales; folk y «otros géneros» los menos.</li>
+<li>Los hábitos musicales explican muy poco: solo las horas diarias salen significativas y con R² &lt; 5 %.</li>
+<li>BPM (valores absurdos y datos faltantes, sin relación con el efecto) y la plataforma aportan poco; se dejaron fuera.</li>
+<li>La respuesta está muy desbalanceada: ≈ 75 % mejora, 23 % sin efecto, 2 % empeora.</li></ul></div>
+
+<h2 id="dim">Reducción de dimensionalidad</h2>
+<p class="l">Elige método y variables. PCA trabaja con variables numéricas estandarizadas (los categóricos como dummies); MDS usa distancia de Gower. Se calcula sobre el conjunto de entrenamiento.</p>
+<div class="g"><div class="c"><label>Método</label><select id="dm"><option value="pca">PCA</option><option value="mds">MDS (Gower)</option></select>
+<label>Eje X</label><select id="dx"></select><label>Eje Y</label><select id="dy"></select><label>Colorear por</label><select id="dc"><option value="y">Efecto de la música</option><option value="g">Género favorito</option></select>
+<label>Variables (clic para añadir o quitar)</label><div id="dp"></div></div>
+<div class="pl"><div class="c"><div id="d1" style="height:430px"></div></div><div class="pl two"><div class="c"><div id="d2" style="height:300px"></div></div><div class="c"><div id="d3" style="height:300px"></div></div></div>
+<div class="note">En el informe: con todas las variables hacen falta ~10 componentes para el 50 % de la varianza y los efectos se mezclan. Con solo las 16 frecuencias, el MDS llega al 50 % con 6 dimensiones. Prueba a quitar género favorito y dejar solo frecuencias.</div></div></div>
+
+<h2 id="clu">Clustering</h2>
+<p class="l">Cambia variables, distancia, método y número de grupos (el corte del dendrograma). La silueta media indica si los grupos están bien separados: por debajo de 0,25 la estructura es débil.</p>
+<div class="g"><div class="c"><label>Método</label><select id="cm"><option value="pam">k-medoides (PAM)</option><option value="ward">Jerárquico · Ward</option><option value="complete">Jerárquico · completo</option><option value="average">Jerárquico · promedio</option><option value="single">Jerárquico · simple</option></select>
+<label>Distancia</label><select id="cd"><option value="gower">Gower</option><option value="euc">Euclídea (estandarizada)</option><option value="man">Manhattan (estandarizada)</option></select>
+<label>Número de grupos (corte): <b id="kv">2</b></label><input type="range" id="ck" min="2" max="10" value="2">
+<label>Variables</label><div id="cp"></div></div>
+<div class="pl"><div class="k c" id="ckp"></div><div class="pl two"><div class="c"><div id="c1" style="height:320px"></div></div><div class="c"><div id="c2" style="height:320px"></div></div></div>
+<div class="c"><div id="c3" style="height:340px"></div></div><div class="c" id="c4"></div>
+<div class="note">En el informe: k = 2 es lo mejor en todos los métodos, pero con silueta &lt; 0,1 y grupos que cambian según la técnica; los datos no muestran estructura de clusters clara.</div></div></div>
+
+<h2 id="mod">Modelos supervisados</h2>
+<p class="l">Predice el efecto (Mejora, Sin efecto, Empeora). Entrena con la partición de entrenamiento, compara en test y confirma en validación. Fíjate en la sensibilidad de las clases minoritarias, no solo en la exactitud.</p>
+<div class="g"><div class="c"><label>Modelo</label><select id="mm"><option value="knn">k-NN (Gower)</option><option value="tree">Árbol de decisión</option><option value="rf">Random Forest</option><option value="gbm">Gradient Boosting</option></select>
+<div id="mp"></div><label><input type="checkbox" id="mb"> Sobremuestrear clases minoritarias</label>
+<label>Variables</label><div id="mv"></div><button class="btn" id="mgo">Entrenar y evaluar</button></div>
+<div class="pl" id="mr"><div class="c">Elige un modelo y pulsa «Entrenar y evaluar».</div></div></div>
+<p class="l" style="margin-top:50px;font-size:13px">Los datos se limpian con <code>prep.py</code> (imputación por mediana/moda y particiones 52/28/20 propias), así que las cifras pueden diferir ligeramente de las del informe en R.</p>
+</main>
+<script>
+const $=s=>document.querySelector(s),CL=['#2A9D8F','#5B7DB1','#C8553D'],EF=['Mejora','Sin efecto','Empeora'];
+const PL=(id,d,l={})=>Plotly.react(id,d,{margin:{t:34,r:10,b:45,l:48},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{family:'IBM Plex Sans',color:getComputedStyle(document.body).color},...l},{displayModeBar:false,responsive:true});
+const rnd=(()=>{let a=123;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();
+let D,V,TR,TE,VA,ALL,Y;const vi={};
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;V=d.vars;V.forEach((v,i)=>vi[v.n]=i);TR=d.train;TE=d.test;VA=d.val;ALL=TR.concat(TE,VA);Y=V.length;start()});
+const lab=v=>V[v].n.replace('f_','');
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+// ---- selector de variables
+function picker(box,init,cb){const set=new Set(init);const draw=()=>{box.innerHTML='';V.forEach((v,i)=>{const b=document.createElement('button');b.className='chip';b.textContent=lab(i);b.setAttribute('aria-pressed',set.has(i));b.onclick=()=>{set.has(i)?set.delete(i):set.add(i);draw();cb()};box.append(b)});
+[['Todas',()=>V.forEach((_,i)=>set.add(i))],['Solo frecuencias',()=>{set.clear();V.forEach((v,i)=>v.t=='ord'&&set.add(i))}],['Ninguna',()=>set.clear()]].forEach(([t,f])=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',false);b.onclick=()=>{f();draw();cb()};box.append(b)})};draw();return()=>[...set].sort((a,b)=>a-b)}
+// ---- codificación y distancias
+function encode(rows,idx){const names=[],cols=[];idx.forEach(v=>{if(V[v].t=='cat')V[v].lv.forEach((l,li)=>{names.push(V[v].n+'='+l);cols.push(r=>r[v]==li?1:0)});else{names.push(V[v].n);cols.push(r=>r[v])}});return{names,X:rows.map(r=>cols.map(c=>c(r)))}}
+function zs(X){const n=X.length,p=X[0].length,m=Array(p).fill(0),s=Array(p).fill(0);X.forEach(r=>r.forEach((x,j)=>m[j]+=x/n));X.forEach(r=>r.forEach((x,j)=>s[j]+=(x-m[j])**2/(n-1)));const sd=s.map(Math.sqrt);return X.map(r=>r.map((x,j)=>sd[j]>1e-9?(x-m[j])/sd[j]:0))}
+const gw=(idx,rows)=>{const rg=idx.map(v=>V[v].t=='cat'?1:(Math.max(...rows.map(r=>r[v]))-Math.min(...rows.map(r=>r[v])))||1);return(a,b)=>{let s=0;idx.forEach((v,k)=>s+=V[v].t=='cat'?(a[v]!=b[v]?1:0):Math.abs(a[v]-b[v])/rg[k]);return s/idx.length}};
+function dmat(rows,idx,met){const n=rows.length,M=rows.map(()=>new Float64Array(n));let f;if(met=='gower'){const g=gw(idx,rows);f=(i,j)=>g(rows[i],rows[j])}else{const Z=zs(encode(rows,idx).X);f=(i,j)=>{let s=0;for(let k=0;k<Z[i].length;k++){const d=Math.abs(Z[i][k]-Z[j][k]);s+=met=='euc'?d*d:d}return met=='euc'?Math.sqrt(s):s}}
+for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)M[i][j]=M[j][i]=f(i,j);return M}
+function eig(A){const n=A.length;A=A.map(r=>r.slice());const Q=A.map((_,i)=>A.map((_,j)=>i==j?1:0));for(let sw=0;sw<50;sw++){let off=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)off+=A[i][j]**2;if(off<1e-12)break;
+for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){if(Math.abs(A[p][q])<1e-14)continue;const th=(A[q][q]-A[p][p])/(2*A[p][q]),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+for(let k=0;k<n;k++){const a=A[k][p],b=A[k][q];A[k][p]=c*a-s*b;A[k][q]=s*a+c*b}for(let k=0;k<n;k++){const a=A[p][k],b=A[q][k];A[p][k]=c*a-s*b;A[q][k]=s*a+c*b}for(let k=0;k<n;k++){const a=Q[k][p],b=Q[k][q];Q[k][p]=c*a-s*b;Q[k][q]=s*a+c*b}}}
+const o=A.map((_,i)=>i).sort((a,b)=>A[b][b]-A[a][a]);return{vals:o.map(i=>A[i][i]),vecs:Q.map(r=>o.map(i=>r[i]))}}
+function pca(rows,idx){const e=encode(rows,idx),Z=zs(e.X),n=Z.length,p=Z[0].length;const C=Array.from({length:p},()=>new Array(p).fill(0));Z.forEach(r=>{for(let i=0;i<p;i++)for(let j=i;j<p;j++)C[i][j]+=r[i]*r[j]/(n-1)});for(let i=0;i<p;i++)for(let j=0;j<i;j++)C[i][j]=C[j][i];
+const E=eig(C),tot=E.vals.reduce((s,x)=>s+Math.max(x,0),0),m=Math.min(p,12);return{names:e.names,pct:E.vals.map(v=>100*Math.max(v,0)/tot),load:E.vecs,sc:Z.map(r=>Array.from({length:m},(_,c)=>r.reduce((s,x,j)=>s+x*E.vecs[j][c],0)))}}
+function mds(M,K=8){const n=M.length,S=M.map(r=>Array.from(r,x=>x*x)),rm=S.map(mean),gm=mean(rm),B=S.map((r,i)=>r.map((x,j)=>-.5*(x-rm[i]-rm[j]+gm)));let tr=0;for(let i=0;i<n;i++)tr+=B[i][i];const sc=Array.from({length:n},()=>[]),val=[];
+for(let k=0;k<K;k++){let v=Array.from({length:n},(_,i)=>Math.sin(i*(k+1.7))+.1),l=0;for(let it=0;it<150;it++){const w=B.map(r=>r.reduce((s,x,j)=>s+x*v[j],0));const nr=Math.hypot(...w)||1;l=nr;v=w.map(x=>x/nr)}
+const w=B.map(r=>r.reduce((s,x,j)=>s+x*v[j],0));l=v.reduce((s,x,i)=>s+x*w[i],0);val.push(l);v.forEach((x,i)=>sc[i].push(x*Math.sqrt(Math.max(l,0))));for(let i=0;i<n;i++)for(let j=0;j<n;j++)B[i][j]-=l*v[i]*v[j]}return{sc,pct:val.map(x=>100*Math.max(x,0)/tr)}}
+const HV=r=>['edad','ansiedad','depresion','insomnio','ocd'].map(n=>n+': '+r[vi[n]]).join('<br>');
+function scat(id,rows,xy,groups,names,cols,title,ax){const G=[...new Set(groups)].sort((a,b)=>a-b);PL(id,G.map((g,gi)=>{const ix=groups.map((x,i)=>x==g?i:-1).filter(i=>i>=0);return{type:'scattergl',mode:'markers',name:names?names[g]:g,x:ix.map(i=>xy[i][0]),y:ix.map(i=>xy[i][1]),text:ix.map(i=>HV(rows[i])),hoverinfo:'text',marker:{size:6,opacity:.7,color:cols?cols[g%cols.length]:undefined}}}),{title:{text:title,font:{size:14}},xaxis:{title:ax[0]},yaxis:{title:ax[1]}})}
+// ---- EDA
+function eda(){const c=a=>[0,1,2].map(k=>a.filter(r=>r[Y]==k).length);$('#kpi').innerHTML=[[ALL.length,'respuestas válidas'],[V.length,'variables'],[Math.round(100*c(ALL)[0]/ALL.length)+' %','notan mejora'],[mean(ALL.map(r=>r[vi.horas_pd])).toFixed(1),'horas de música al día']].map(([a,b])=>`<div><strong>${a}</strong><span>${b}</span></div>`).join('');
+PL('e1',[{type:'bar',x:EF,y:c(ALL),marker:{color:CL}}],{title:{text:'Efecto de la música',font:{size:14}}});
+const gl=V[vi.genero_fav].lv,gc=gl.map((_,i)=>ALL.filter(r=>r[vi.genero_fav]==i).length),o=gc.map((_,i)=>i).sort((a,b)=>gc[a]-gc[b]);PL('e2',[{type:'bar',orientation:'h',y:o.map(i=>gl[i]),x:o.map(i=>gc[i]),marker:{color:'#1F7A8C'}}],{title:{text:'Género favorito',font:{size:14}},margin:{l:110,t:34,b:30,r:10}});
+const gr=[['10-19',10,20],['20-29',20,30],['30-39',30,40],['40+',40,200]];PL('e3',['ansiedad','depresion','insomnio','ocd'].map(n=>({type:'bar',name:n,x:gr.map(g=>g[0]),y:gr.map(g=>mean(ALL.filter(r=>r[vi.edad]>=g[1]&&r[vi.edad]<g[2]).map(r=>r[vi[n]])))})),{title:{text:'Puntuación media por grupo de edad',font:{size:14}},barmode:'group',yaxis:{title:'media (0-10)'}})}
+// ---- reducción
+let dSel;function dim(){const idx=dSel();if(idx.length<2){PL('d1',[],{title:'Elige al menos 2 variables'});return}const rows=TR,m=$('#dm').value;let sc,pct,load,names;
+if(m=='pca'){const r=pca(rows,idx);sc=r.sc;pct=r.pct;load=r.load;names=r.names}else{const r=mds(dmat(rows,idx,'gower'));sc=r.sc;pct=r.pct}
+const nd=sc[0].length,ox=$('#dx').value,oy=$('#dy').value;$('#dx').innerHTML=$('#dy').innerHTML=Array.from({length:nd},(_,i)=>`<option value="${i}">${m=='pca'?'PC':'Dim '}${i+1} (${pct[i].toFixed(1)} %)</option>`).join('');
+const x=Math.min(ox||0,nd-1),y=Math.min(oy===''||oy==null?1:oy,nd-1);$('#dx').value=x;$('#dy').value=y!=x?y:(x+1)%nd;const Y2=+$('#dy').value;
+const byG=$('#dc').value=='g',gr=rows.map(r=>byG?r[vi.genero_fav]:r[Y]);scat('d1',rows,sc.map(r=>[r[x],r[Y2]]),gr,byG?V[vi.genero_fav].lv:EF,byG?null:CL,(m=='pca'?'PCA':'MDS (Gower)')+' · '+rows.length+' personas',[`${m=='pca'?'PC':'Dim '}${x+1}`,`${m=='pca'?'PC':'Dim '}${Y2+1}`]);
+let ac=0;PL('d2',[{type:'bar',x:pct.slice(0,15).map((_,i)=>i+1),y:pct.slice(0,15),name:'individual',marker:{color:'#1F7A8C'}},{type:'scatter',mode:'lines+markers',name:'acumulada',x:pct.slice(0,15).map((_,i)=>i+1),y:pct.slice(0,15).map(p=>ac+=p),line:{color:'#C8553D'}}],{title:{text:'Varianza explicada (%)',font:{size:14}},showlegend:false,xaxis:{title:'componente'}});
+if(m=='pca'){const l=names.map((n,j)=>[n,load[j][x]]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,10).reverse();PL('d3',[{type:'bar',orientation:'h',y:l.map(a=>a[0].replace('f_','')),x:l.map(a=>a[1]),marker:{color:l.map(a=>a[1]>0?'#1F7A8C':'#C8553D')}}],{title:{text:`Pesos de PC${x+1}`,font:{size:14}},margin:{l:120,t:34,b:30,r:10}})}else PL('d3',[],{title:{text:'Pesos solo disponibles en PCA',font:{size:14}}})}
+// ---- clustering
+let cSel;const CKS=[];
+function hier(M,met){const n=M.length,A=M.map(r=>Float64Array.from(r,x=>met=='ward'?x*x:x)),on=Array(n).fill(true),sz=Array(n).fill(1),mg=[];for(let s=0;s<n-1;s++){let bi=0,bj=0,b=Infinity;for(let i=0;i<n;i++)if(on[i])for(let j=i+1;j<n;j++)if(on[j]&&A[i][j]<b){b=A[i][j];bi=i;bj=j}
+for(let k=0;k<n;k++)if(on[k]&&k!=bi&&k!=bj){const a=A[bi][k],c=A[bj][k],ni=sz[bi],nj=sz[bj],nk=sz[k];A[bi][k]=A[k][bi]=met=='single'?Math.min(a,c):met=='complete'?Math.max(a,c):met=='average'?(ni*a+nj*c)/(ni+nj):((ni+nk)*a+(nj+nk)*c-nk*b)/(ni+nj+nk)}on[bj]=false;sz[bi]+=sz[bj];mg.push([bi,bj,met=='ward'?Math.sqrt(b):b])}return mg}
+function cut(mg,n,k){const p=[...Array(n).keys()],f=x=>p[x]==x?x:(p[x]=f(p[x]));for(let s=0;s<n-k;s++)p[f(mg[s][1])]=f(mg[s][0]);const m={};return p.map((_,i)=>{const r=f(i);return m[r]??=Object.keys(m).length})}
+function pam(M,k){const n=M.length;let med=[M.map((r,i)=>[i,r.reduce((s,x)=>s+x,0)]).sort((a,b)=>a[1]-b[1])[0][0]];while(med.length<k){let dn=Array.from({length:n},(_,j)=>Math.min(...med.map(m=>M[m][j]))),bg=-1,bc=0;for(let c=0;c<n;c++)if(!med.includes(c)){let g=0;for(let j=0;j<n;j++)g+=Math.max(0,dn[j]-M[c][j]);if(g>bg){bg=g;bc=c}}med.push(bc)}
+let lb=[];for(let it=0;it<30;it++){lb=M.map((r,i)=>{let b=0;med.forEach((m,q)=>{if(M[i][m]<M[i][med[b]])b=q});return b});let ch=false;med=med.map((m,q)=>{const mem=lb.map((l,i)=>l==q?i:-1).filter(i=>i>=0);let b=m,bs=Infinity;mem.forEach(c=>{const s=mem.reduce((t,j)=>t+M[c][j],0);if(s<bs){bs=s;b=c}});if(b!=m)ch=true;return b});if(!ch)break}return lb}
+function sil(M,lb,k){const n=M.length,sz=Array(k).fill(0);lb.forEach(l=>sz[l]++);let t=0;for(let i=0;i<n;i++){const s=Array(k).fill(0);for(let j=0;j<n;j++)s[lb[j]]+=M[i][j];const a=sz[lb[i]]>1?s[lb[i]]/(sz[lb[i]]-1):0;let b=Infinity;for(let c=0;c<k;c++)if(c!=lb[i]&&sz[c])b=Math.min(b,s[c]/sz[c]);t+=sz[lb[i]]>1?(b-a)/Math.max(a,b):0}return t/n}
+function clu(){const idx=cSel(),k=+$('#ck').value,met=$('#cm').value;$('#kv').textContent=k;if(idx.length<2){PL('c1',[],{title:'Elige al menos 2 variables'});return}const rows=TR,n=rows.length,M=dmat(rows,idx,$('#cd').value);let mg,lbs=[];
+if(met=='pam')for(let q=2;q<=10;q++)lbs[q]=pam(M,q);else{mg=hier(M,met);for(let q=2;q<=10;q++)lbs[q]=cut(mg,n,q)}
+const ss=[];for(let q=2;q<=10;q++)ss[q]=sil(M,lbs[q],q);const lb=lbs[k],S=ss[k];
+$('#ckp').innerHTML=`<div><strong>${S.toFixed(3)}</strong><span>silueta media con k = ${k}</span></div><div><strong>${ss.indexOf(Math.max(...ss.slice(2)))}</strong><span>k con mejor silueta</span></div><div><strong>${S<.25?'Débil':S<.5?'Moderada':'Fuerte'}</strong><span>estructura de grupos</span></div>`;
+PL('c1',[{type:'scatter',mode:'lines+markers',x:ss.map((_,i)=>i).slice(2),y:ss.slice(2),line:{color:'#1F7A8C'}},{type:'scatter',mode:'markers',x:[k],y:[S],marker:{size:13,color:'#C8553D'}}],{title:{text:'Silueta media según k',font:{size:14}},showlegend:false,xaxis:{title:'grupos (k)',dtick:1}});
+if(mg)PL('c2',[{type:'bar',x:[...Array(9)].map((_,i)=>i+2),y:[...Array(9)].map((_,i)=>mg[n-i-2][2]),marker:{color:[...Array(9)].map((_,i)=>i+2==k?'#C8553D':'#1F7A8C')}}],{title:{text:'Altura de fusión: k → k−1 grupos',font:{size:14}},xaxis:{title:'k',dtick:1}});else PL('c2',[],{title:{text:'Alturas de fusión solo en jerárquicos',font:{size:14}}});
+const xy=mds(M,2).sc;scat('c3',rows,xy,lb,lb.map((_,i)=>'Grupo '+(i+1)).reduce((o,x,i)=>(o[i]=x,o),{}),null,'Grupos en proyección MDS 2D',['Dim 1','Dim 2']);
+const E=encode(rows,idx),Z=zs(E.X);const cs=[...Array(k).keys()];
+const html=`<h3>Perfil de cada grupo</h3><table><tr><th>Grupo</th><th>n</th>${EF.map(e=>`<th>${e}</th>`).join('')}</tr>${cs.map(c=>{const m=lb.map((l,i)=>l==c?i:-1).filter(i=>i>=0);return`<tr><td>Grupo ${c+1}</td><td>${m.length}</td>${[0,1,2].map(e=>`<td>${(100*m.filter(i=>rows[i][Y]==e).length/m.length).toFixed(0)} %</td>`).join('')}</tr>`}).join('')}</table>`;$('#c4').innerHTML=html;}
+// ---- modelos
+const MP={knn:[['k','Vecinos k',1,41,2,5]],tree:[['md','Profundidad máxima',1,15,1,4],['cp','Complejidad cp',0,.2,.005,.01]],rf:[['nt','Número de árboles',10,300,10,100],['mt','Variables por split (mtry)',1,40,1,6],['md','Profundidad máxima',1,30,1,12]],gbm:[['nt','Número de árboles',10,300,10,100],['md','Profundidad',1,6,1,1],['sh','Learning rate',.01,.5,.01,.1]]};
+function params(){$('#mp').innerHTML=MP[$('#mm').value].map(([k,l,a,b,s,d])=>`<label>${l}</label><input type="number" id="p_${k}" min="${a}" max="${b}" step="${s}" value="${d}">`).join('')}
+const pv=k=>+$('#p_'+k).value;
+function grow(X,Yv,ids,d,P){const n=ids.length,K=Yv[0].length,lf=()=>({v:P.leaf(ids)});if(d>=P.md||n<2*P.ml)return lf();const tot=Array(K).fill(0);ids.forEach(i=>Yv[i].forEach((y,k)=>tot[k]+=y));const par=tot.reduce((s,t)=>s+t*t,0)/n;let bt=null;const p=X[0].length,fs=[...Array(p).keys()];
+if(P.mt<p)for(let i=0;i<P.mt;i++){const j=i+Math.floor(rnd()*(p-i));[fs[i],fs[j]]=[fs[j],fs[i]]}
+fs.slice(0,Math.min(P.mt,p)).forEach(f=>{const s=ids.slice().sort((a,b)=>X[a][f]-X[b][f]),L=Array(K).fill(0);for(let t=0;t<n-1;t++){const i=s[t];Yv[i].forEach((y,k)=>L[k]+=y);const nl=t+1;if(X[i][f]==X[s[t+1]][f]||nl<P.ml||n-nl<P.ml)continue;let sc=0;for(let k=0;k<K;k++)sc+=L[k]**2/nl+(tot[k]-L[k])**2/(n-nl);if(!bt||sc>bt.sc)bt={sc,f,th:(X[i][f]+X[s[t+1]][f])/2}}});
+if(!bt||bt.sc-par<1e-9||(bt.sc-par)/P.rs<P.cp)return lf();P.gain[bt.f]+=bt.sc-par;const l=[],r=[];ids.forEach(i=>(X[i][bt.f]<=bt.th?l:r).push(i));return{f:bt.f,t:bt.th,l:grow(X,Yv,l,d+1,P),r:grow(X,Yv,r,d+1,P)}}
+const walk=(nd,x)=>{while(!nd.v)nd=x[nd.f]<=nd.t?nd.l:nd.r;return nd.v};
+const smx=f=>{const m=Math.max(...f),e=f.map(x=>Math.exp(x-m)),s=e.reduce((a,b)=>a+b,0);return e.map(x=>x/s)};
+function train(){const idx=mSel();if(idx.length<1)return null;const kind=$('#mm').value,ytr=TR.map(r=>r[Y]);let ids=TR.map((_,i)=>i);
+if($('#mb').checked){const cnt=[0,1,2].map(c=>ids.filter(i=>ytr[i]==c).length),tg=Math.ceil(Math.max(...cnt)/2);[0,1,2].forEach(c=>{const b=ids.filter(i=>ytr[i]==c);for(let j=b.length;j<tg;j++)ids.push(b[j%b.length])})}
+const E=encode(TR,idx),X=E.X,K=3,Yv=ytr.map(c=>[0,1,2].map(k=>+(k==c))),gain=Array(X[0].length).fill(0),prior=[0,1,2].map(c=>ytr.filter(y=>y==c).length/ytr.length);let pr;
+if(kind=='knn'){const g=gw(idx,TR),k=pv('k');pr=rows=>rows.map(r=>{const d=ids.map(i=>[g(r,TR[i]),ytr[i]]).sort((a,b)=>a[0]-b[0]).slice(0,k),v=[0,0,0];d.forEach(x=>v[x[1]]+=1/k);return v.map((x,c)=>x+1e-6*prior[c])})}
+else if(kind=='tree'||kind=='rf'){const rf=kind=='rf',nt=rf?pv('nt'):1,P={md:pv('md'),ml:rf?1:5,mt:rf?pv('mt'):X[0].length,cp:rf?0:pv('cp'),gain,rs:1,leaf:s=>{const v=[0,0,0];s.forEach(i=>Yv[i].forEach((y,k)=>v[k]+=y/s.length));return v}};P.rs=ids.length-[0,1,2].reduce((t,c)=>t+ids.filter(i=>ytr[i]==c).length**2/ids.length,0);
+const T=[...Array(nt)].map(()=>grow(X,Yv,rf?ids.map(()=>ids[Math.floor(rnd()*ids.length)]):ids,0,P));pr=rows=>{const Xq=encode(rows,idx).X;return Xq.map(x=>{const v=[0,0,0];T.forEach(t=>walk(t,x).forEach((p,k)=>v[k]+=p/T.length));return v})}}
+else{const nt=pv('nt'),sh=pv('sh'),F=TR.map(()=>prior.map(Math.log)),T=[];const R=TR.map(()=>[0,0,0]);const P={md:pv('md'),ml:5,mt:X[0].length,cp:0,gain,rs:1,leaf:s=>[0,1,2].map(k=>{let a=0,b=0;s.forEach(i=>{a+=R[i][k];b+=Math.abs(R[i][k])*(1-Math.abs(R[i][k]))});return 2/3*a/(b||1)})};
+for(let m=0;m<nt;m++){F.forEach((f,i)=>{const p=smx(f);for(let k=0;k<K;k++)R[i][k]=Yv[i][k]-p[k]});const t=grow(X,R,ids,0,P);T.push(t);X.forEach((x,i)=>walk(t,x).forEach((v,k)=>F[i][k]+=sh*v))}
+pr=rows=>encode(rows,idx).X.map(x=>{const f=prior.map(Math.log);T.forEach(t=>walk(t,x).forEach((v,k)=>f[k]+=sh*v));return smx(f)})}
+return{pr,imp:E.names.map((n,i)=>[n,gain[i]]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,10).reverse()}}
+const ev=(rows,pr)=>{const p=pr(rows).map(v=>v.indexOf(Math.max(...v))),C=[0,1,2].map(()=>[0,0,0]);rows.forEach((r,i)=>C[p[i]][r[Y]]++);const tot=[0,1,2].map(c=>C[0][c]+C[1][c]+C[2][c]),pc=[0,1,2].map(c=>C[c][0]+C[c][1]+C[c][2]);const se=[0,1,2].map(c=>tot[c]?C[c][c]/tot[c]:0),pre=[0,1,2].map(c=>pc[c]?C[c][c]/pc[c]:0),f1=[0,1,2].map(c=>se[c]+pre[c]?2*se[c]*pre[c]/(se[c]+pre[c]):0);return{C,acc:(C[0][0]+C[1][1]+C[2][2])/rows.length,se,pre,f1,tot}};
+const cmT=(t,e)=>`<h3>${t}</h3><table><tr><th>Predicho \\ Real</th>${EF.map(x=>`<th>${x}</th>`).join('')}</tr>${e.C.map((r,i)=>`<tr><td>${EF[i]}</td>${r.map((x,j)=>`<td${i==j?' style="font-weight:700"':''}>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+function fit(){$('#mr').innerHTML='<div class="c">Entrenando…</div>';setTimeout(()=>{const m=train();if(!m){$('#mr').innerHTML='<div class="c">Elige al menos una variable.</div>';return}const a=ev(TE,m.pr),b=ev(VA,m.pr),base=Math.max(...a.tot)/TE.length,mf=mean(a.f1);
+$('#mr').innerHTML=`<div class="c k"><div><strong>${(100*a.acc).toFixed(1)} %</strong><span>exactitud en test</span></div><div><strong>${(100*b.acc).toFixed(1)} %</strong><span>exactitud en validación</span></div><div><strong>${(100*base).toFixed(1)} %</strong><span>acierto prediciendo siempre «Mejora»</span></div><div><strong>${mf.toFixed(2)}</strong><span>F1 macro (test)</span></div></div>
+<div class="pl two"><div class="c">${cmT('Matriz de confusión · test',a)}</div><div class="c">${cmT('Matriz de confusión · validación',b)}</div></div>
+<div class="c"><h3>Métricas por clase (test)</h3><table><tr><th>Clase</th><th>Casos</th><th>Sensibilidad</th><th>Precisión</th><th>F1</th></tr>${[0,1,2].map(c=>`<tr><td>${EF[c]}</td><td>${a.tot[c]}</td><td>${a.se[c].toFixed(3)}</td><td>${a.pre[c].toFixed(3)}</td><td>${a.f1[c].toFixed(3)}</td></tr>`).join('')}</table></div>${m.imp.length?'<div class="c"><div id="mi" style="height:300px"></div></div>':''}
+<div class="note">En el informe, el modelo elegido fue Gradient Boosting (100 árboles, profundidad 1): ≈ 72 % de exactitud, algo de sensibilidad en «Sin efecto» y nada en «Empeora» por tener muy pocos casos.</div>`;
+if(m.imp.length)PL('mi',[{type:'bar',orientation:'h',y:m.imp.map(a=>a[0].replace('f_','')),x:m.imp.map(a=>a[1]),marker:{color:'#1F7A8C'}}],{title:{text:'Variables más usadas por el modelo',font:{size:14}},margin:{l:130,t:34,b:30,r:10}})},30)}
+let mSel;
+function start(){eda();const all=V.map((_,i)=>i),np=all.filter(i=>V[i].n!='plataforma'),db=(f,t=250)=>{let h;return()=>{clearTimeout(h);h=setTimeout(f,t)}};
+dSel=picker($('#dp'),np,db(dim));cSel=picker($('#cp'),np,db(clu,400));mSel=picker($('#mv'),all,()=>{});
+['#dm','#dx','#dy','#dc'].forEach(s=>$(s).onchange=dim);$('#dm').onchange=()=>{$('#dx').value=0;$('#dy').value=1;dim()};
+['#cm','#cd'].forEach(s=>$(s).onchange=clu);$('#ck').oninput=()=>{$('#kv').textContent=$('#ck').value};$('#ck').onchange=clu;
+$('#mm').onchange=params;params();$('#mgo').onclick=fit;dim();clu()}
+</script></body></html>
